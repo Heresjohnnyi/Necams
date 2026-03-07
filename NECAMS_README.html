@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NECAMS — SLE Flare Prediction Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,700&family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   TOKENS
+══════════════════════════════════════ */
+:root {
+  --ink:       #0A0F1E;
+  --ink2:      #1E2A3A;
+  --ink3:      #3A4A5C;
+  --muted:     #6B7C8D;
+  --rule:      #DCE3EA;
+  --rule2:     #EEF1F4;
+  --bg:        #FFFFFF;
+  --bg-off:    #F5F7FA;
+  --bg-off2:   #EBF0F5;
+
+  --teal:      #0097A7;
+  --teal-dk:   #006B77;
+  --teal-lt:   #00BCD4;
+  --teal-bg:   #E0F7FA;
+  --teal-bd:   #80DEEA;
+
+  --red:       #C62828;
+  --red-dk:    #8B0000;
+  --red-lt:    #EF5350;
+  --red-bg:    #FFEBEE;
+  --red-bd:    #FFCDD2;
+
+  --amber:     #E65100;
+  --amber-bg:  #FFF3E0;
+  --amber-bd:  #FFCC80;
+
+  --green:     #2E7D32;
+  --green-bg:  #E8F5E9;
+  --green-bd:  #A5D6A7;
+
+  --mono:      'IBM Plex Mono', monospace;
+  --display:   'Fraunces', Georgia, serif;
+  --body:      'Outfit', system-ui, sans-serif;
+
+  --s-sm: 0 1px 4px rgba(10,15,30,.07), 0 1px 2px rgba(10,15,30,.05);
+  --s-md: 0 4px 16px rgba(10,15,30,.09), 0 2px 6px rgba(10,15,30,.06);
+  --s-lg: 0 16px 48px rgba(10,15,30,.12), 0 4px 16px rgba(10,15,30,.08);
+  --s-tl: 0 8px 24px rgba(0,151,167,.20);
+}
+
+/* ══════════════════════════════════════
+   RESET
+══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-track { background: var(--bg-off); }
+::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; }
+::selection { background: var(--teal-bg); color: var(--teal-dk); }
+
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+  height: 60px;
+  background: var(--ink);
+  border-bottom: 3px solid var(--teal);
+  display: flex; align-items: center;
+  padding: 0 40px;
+  gap: 0;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; margin-right: 32px;
+}
+.nav-logo-mark {
+  width: 34px; height: 34px; border-radius: 7px;
+  background: var(--teal); display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 14px; font-weight: 700; color: #fff;
+}
+.nav-logo-text { font-family: var(--mono); font-size: 14px; font-weight: 700; color: #fff; letter-spacing: .1em; }
+.nav-divider { width: 1px; height: 22px; background: rgba(255,255,255,.15); margin: 0 24px; }
+.nav-tagline { font-family: var(--body); font-size: 12px; color: rgba(255,255,255,.4); margin-right: auto; }
+.nav-links { display: flex; }
+.nav-links a {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: .07em; text-transform: uppercase;
+  color: rgba(255,255,255,.5); text-decoration: none;
+  padding: 0 14px; height: 60px;
+  display: flex; align-items: center;
+  border-top: 3px solid transparent;
+  margin-top: 3px;
+  transition: color .15s, border-color .15s;
+}
+.nav-links a:hover { color: rgba(255,255,255,.9); }
+.nav-links a.active { color: var(--teal-lt); border-top-color: var(--teal-lt); }
+
+/* ══════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════ */
+main { padding-top: 60px; }
+.wrap  { max-width: 1140px; margin: 0 auto; padding: 0 48px; }
+section { padding: 96px 0; }
+section.bg-off { background: var(--bg-off); }
+
+/* ══════════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════════ */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+.d1 { transition-delay: .07s; } .d2 { transition-delay: .14s; } .d3 { transition-delay: .21s; }
+.d4 { transition-delay: .28s; } .d5 { transition-delay: .35s; } .d6 { transition-delay: .42s; }
+
+/* ══════════════════════════════════════
+   TYPOGRAPHY
+══════════════════════════════════════ */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--teal);
+  margin-bottom: 16px;
+}
+.eyebrow::before { content:''; display:block; width:24px; height:2px; background:var(--teal); }
+h1 { font-family: var(--display); font-weight: 900; font-size: clamp(52px, 7vw, 88px); line-height: 1.0; letter-spacing: -.025em; color: var(--ink); }
+h2 { font-family: var(--display); font-weight: 800; font-size: clamp(34px,4vw,52px); line-height: 1.05; letter-spacing: -.02em; color: var(--ink); margin-bottom: 18px; }
+h3 { font-family: var(--display); font-weight: 700; font-size: 21px; color: var(--ink); margin-bottom: 10px; }
+.lead { font-size: 18px; font-weight: 300; color: var(--ink3); line-height: 1.8; max-width: 640px; }
+p { color: var(--ink3); font-size: 15px; line-height: 1.75; }
+
+/* ══════════════════════════════════════
+   HERO
+══════════════════════════════════════ */
+#hero {
+  background: var(--ink);
+  padding: 80px 0 96px;
+  position: relative; overflow: hidden;
+}
+.hero-stripe {
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--teal-dk), var(--teal), var(--teal-lt), var(--teal));
+}
+.hero-pattern {
+  position: absolute; inset: 0; opacity: .03;
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,.5) 39px, rgba(255,255,255,.5) 40px),
+                    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,.5) 39px, rgba(255,255,255,.5) 40px);
+  pointer-events: none;
+}
+.hero-glow {
+  position: absolute; right: -100px; top: -100px;
+  width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,151,167,.12) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-grid { display: grid; grid-template-columns: 1fr 400px; gap: 72px; align-items: center; }
+
+.hero-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .1em;
+  color: var(--teal-lt); background: rgba(0,188,212,.1);
+  border: 1px solid rgba(0,188,212,.25); border-radius: 100px;
+  padding: 5px 14px; margin-bottom: 28px;
+}
+.hero-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal-lt); animation: dot 2s ease infinite; }
+@keyframes dot { 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+#hero h1 { color: #fff; font-size: clamp(56px,7vw,90px); margin-bottom: 8px; }
+.hero-subtitle { font-family: var(--display); font-style: italic; font-size: 22px; color: rgba(255,255,255,.45); margin-bottom: 28px; }
+#hero .lead { color: rgba(255,255,255,.6); margin-bottom: 40px; }
+
+.hero-stats {
+  display: flex; gap: 0;
+  border: 1px solid rgba(255,255,255,.1); border-radius: 10px;
+  overflow: hidden; margin-bottom: 40px;
+}
+.hstat {
+  flex: 1; padding: 16px 20px; border-right: 1px solid rgba(255,255,255,.1);
+}
+.hstat:last-child { border-right: none; }
+.hstat-v { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--teal-lt); display: block; line-height: 1.1; }
+.hstat-l { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.3); margin-top: 4px; display: block; }
+
+.hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  padding: 13px 28px; border-radius: 7px; cursor: pointer;
+  text-decoration: none; border: 2px solid transparent; transition: all .18s;
+}
+.btn-teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn-teal:hover { background: var(--teal-lt); border-color: var(--teal-lt); box-shadow: var(--s-tl); transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: rgba(255,255,255,.7); border-color: rgba(255,255,255,.2); }
+.btn-ghost:hover { color: #fff; border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.06); }
+.btn-ink { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn-ink:hover { background: var(--ink2); transform: translateY(-1px); box-shadow: var(--s-md); }
+.btn-outline { background: transparent; color: var(--teal); border-color: var(--teal); }
+.btn-outline:hover { background: var(--teal-bg); transform: translateY(-1px); }
+
+/* ── Risk Card ── */
+.risk-card {
+  background: #fff; border-radius: 14px;
+  box-shadow: var(--s-lg);
+  overflow: hidden; border: 1px solid var(--rule);
+}
+.risk-card-head {
+  background: var(--ink2); padding: 14px 20px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.risk-card-title { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: rgba(255,255,255,.45); text-transform: uppercase; }
+.risk-alert {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em;
+  color: var(--red-lt); background: rgba(198,40,40,.2);
+  border: 1px solid rgba(198,40,40,.4); border-radius: 100px;
+  padding: 3px 10px; animation: alertPulse 1.5s ease infinite;
+}
+@keyframes alertPulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
+.risk-card-body { padding: 24px; }
+.gauge-num { font-family: var(--mono); font-size: 60px; font-weight: 700; color: var(--red); line-height: 1; text-align: center; }
+.gauge-label { text-align: center; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .15em; color: var(--red); margin-top: 4px; margin-bottom: 20px; }
+
+.bm-rows { display: flex; flex-direction: column; gap: 8px; }
+.bm-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 8px; border: 1px solid; }
+.bm-row-name { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--ink2); }
+.bm-row-val { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+
+/* ══════════════════════════════════════
+   OVERVIEW — 6-CARD GRID
+══════════════════════════════════════ */
+.feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 56px; }
+.feat-card {
+  background: var(--bg); border: 1.5px solid var(--rule);
+  border-radius: 12px; padding: 28px;
+  transition: box-shadow .2s, border-color .2s, transform .2s;
+}
+.feat-card:hover { box-shadow: var(--s-md); border-color: var(--teal-bd); transform: translateY(-3px); }
+.feat-n { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--rule); margin-bottom: 14px; }
+.feat-icon { font-size: 28px; margin-bottom: 14px; }
+.feat-title { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.feat-desc { font-size: 14px; color: var(--ink3); line-height: 1.7; }
+.feat-tag { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 5px; background: var(--teal-bg); color: var(--teal-dk); border: 1px solid var(--teal-bd); }
+
+/* ══════════════════════════════════════
+   ARCHITECTURE
+══════════════════════════════════════ */
+.arch-panel {
+  background: var(--ink);
+  border-radius: 16px; padding: 44px;
+  margin-top: 56px; box-shadow: var(--s-lg);
+  position: relative; overflow: hidden;
+}
+.arch-panel::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--teal-dk), var(--teal), var(--teal-lt));
+}
+.arch-layer {
+  display: flex; align-items: center; gap: 18px;
+  margin-bottom: 10px; padding-bottom: 0;
+  opacity: 0; transform: translateX(-18px);
+  transition: opacity .45s ease, transform .45s ease;
+}
+.arch-layer.show { opacity: 1; transform: none; }
+.arch-layer-lbl {
+  width: 110px; flex-shrink: 0; text-align: right;
+  font-family: var(--mono); font-size: 9px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.22);
+}
+.arch-modules { display: flex; flex-wrap: wrap; gap: 8px; }
+.arch-chip {
+  position: relative; padding: 9px 15px; border-radius: 7px;
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  border: 1px solid; cursor: default;
+  transition: transform .15s, box-shadow .15s;
+}
+.arch-chip:hover { transform: translateY(-2px); }
+.arch-chip-tip {
+  display: none; position: absolute;
+  bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  background: var(--bg); color: var(--ink2); font-family: var(--body);
+  font-size: 12px; font-weight: 400; line-height: 1.6; letter-spacing: 0;
+  border-radius: 8px; padding: 13px 16px;
+  width: 250px; box-shadow: var(--s-lg); border: 1px solid var(--rule);
+  z-index: 20; white-space: normal;
+}
+.arch-chip:hover .arch-chip-tip { display: block; }
+.arch-connector { display: flex; justify-content: flex-start; padding-left: 130px; margin: 6px 0; }
+.arch-connector svg { opacity: .3; }
+
+/* ══════════════════════════════════════
+   MODEL GRID
+══════════════════════════════════════ */
+.model-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 52px; }
+.model-card {
+  background: var(--bg); border: 1.5px solid var(--rule);
+  border-radius: 12px; padding: 26px; overflow: hidden; position: relative;
+  transition: box-shadow .2s, transform .2s, border-color .2s;
+}
+.model-card:hover { box-shadow: var(--s-md); transform: translateY(-3px); border-color: var(--teal-bd); }
+.model-card-top { position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+.m-icon { font-size: 26px; margin-bottom: 14px; margin-top: 10px; }
+.m-name { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.m-desc { font-size: 13px; color: var(--ink3); line-height: 1.7; margin-bottom: 14px; }
+.m-tag { font-family: var(--mono); font-size: 10px; color: var(--muted); background: var(--bg-off); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--rule); }
+
+/* ══════════════════════════════════════
+   TRAJECTORY CARD
+══════════════════════════════════════ */
+.traj-card {
+  background: var(--bg); border: 1.5px solid var(--rule);
+  border-radius: 14px; padding: 34px;
+  margin-top: 36px; box-shadow: var(--s-sm);
+}
+.traj-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.traj-legend { display: flex; gap: 20px; padding-top: 3px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* SHAP */
+.shap-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.shap-lbl { width: 140px; font-family: var(--mono); font-size: 11px; color: var(--ink2); text-align: right; flex-shrink: 0; }
+.shap-track { flex: 1; height: 24px; background: var(--bg-off); border-radius: 5px; position: relative; overflow: hidden; border: 1px solid var(--rule2); }
+.shap-center-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+.shap-fill { position: absolute; top: 4px; bottom: 4px; border-radius: 3px; transition: width 1.1s cubic-bezier(.4,0,.2,1); }
+.shap-v { width: 48px; font-family: var(--mono); font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.shap-raw { width: 100px; font-family: var(--mono); font-size: 10px; color: var(--muted); flex-shrink: 0; }
+
+/* ══════════════════════════════════════
+   CAUSAL SECTION
+══════════════════════════════════════ */
+.causal-layout { display: grid; grid-template-columns: 1fr 360px; gap: 40px; align-items: start; margin-top: 56px; }
+.causal-graph-wrap {
+  background: var(--ink); border-radius: 14px;
+  padding: 28px; box-shadow: var(--s-lg);
+}
+.causal-graph-hdr { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.3); margin-bottom: 20px; }
+
+.chain-card {
+  background: var(--bg); border: 1.5px solid var(--rule);
+  border-radius: 12px; padding: 18px 20px; margin-bottom: 14px;
+  transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.chain-card:hover { border-color: var(--teal-bd); box-shadow: var(--s-sm); transform: translateX(4px); }
+.chain-nodes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.chain-n { font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 4px 10px; border-radius: 5px; border: 1px solid; }
+.chain-arr { font-size: 12px; color: var(--rule); }
+.chain-strength-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.strength-track { flex: 1; height: 6px; background: var(--bg-off2); border-radius: 3px; overflow: hidden; }
+.strength-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; }
+.strength-val { font-family: var(--mono); font-size: 11px; font-weight: 700; width: 32px; text-align: right; }
+.chain-desc-txt { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+/* Biomarker table */
+.bm-tbl-wrap { background: var(--bg); border: 1.5px solid var(--rule); border-radius: 14px; overflow: hidden; margin-top: 56px; box-shadow: var(--s-sm); }
+.bm-tbl { width: 100%; border-collapse: collapse; }
+.bm-tbl thead { background: var(--ink); }
+.bm-tbl thead th { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.4); padding: 14px 20px; text-align: left; }
+.bm-tbl tbody tr { border-bottom: 1px solid var(--rule2); transition: background .1s; }
+.bm-tbl tbody tr:hover { background: var(--bg-off); }
+.bm-tbl tbody tr:last-child { border-bottom: none; }
+.bm-tbl td { padding: 13px 20px; vertical-align: middle; font-size: 13px; }
+.bm-nm { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); }
+.bar-wrap { display: flex; align-items: center; gap: 10px; }
+.bar-track { width: 90px; height: 6px; background: var(--bg-off2); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+.bar-fill { height: 100%; border-radius: 3px; }
+.bm-val { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  padding: 3px 9px; border-radius: 100px; border: 1px solid;
+}
+.badge-r { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+.badge-a { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+.badge-g { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+.badge-t { background: var(--teal-bg); color: var(--teal-dk); border-color: var(--teal-bd); }
+
+/* ══════════════════════════════════════
+   PIPELINE
+══════════════════════════════════════ */
+.pipeline-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 52px; margin-top: 52px; align-items: start; }
+.pipe-track { position: relative; }
+.pipe-track::before { content: ''; position: absolute; left: 23px; top: 24px; bottom: 0; width: 2px; background: linear-gradient(var(--teal), var(--rule)); z-index: 0; }
+.pipe-step { display: flex; gap: 22px; padding-bottom: 30px; }
+.pipe-num {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--rule);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--ink);
+  flex-shrink: 0; position: relative; z-index: 1;
+  transition: all .2s;
+}
+.pipe-step:hover .pipe-num { background: var(--teal); border-color: var(--teal); color: #fff; box-shadow: 0 0 0 5px var(--teal-bg); }
+.pipe-body { padding-top: 10px; }
+.pipe-title { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.pipe-desc { font-size: 14px; color: var(--ink3); line-height: 1.7; }
+.pipe-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 5px; background: var(--bg-off); border: 1px solid var(--rule); color: var(--muted); }
+
+.markov-card { background: var(--bg); border: 1.5px solid var(--rule); border-radius: 14px; padding: 24px; box-shadow: var(--s-sm); margin-bottom: 20px; }
+.markov-hdr { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+.mstate { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: 8px; border: 1px solid; margin-bottom: 5px; }
+.mstate-lbl { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.mstate-detail { font-size: 12px; color: var(--muted); }
+.mstate-arrow { text-align: center; font-family: var(--mono); font-size: 11px; color: var(--rule); padding: 3px 0; }
+
+.svc-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.svc-cell { background: var(--bg); border: 1.5px solid var(--rule); border-radius: 10px; padding: 14px; text-align: center; transition: all .18s; }
+.svc-cell:hover { border-color: var(--teal-bd); transform: translateY(-2px); box-shadow: var(--s-sm); }
+.svc-port { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--teal); }
+.svc-name { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+/* ══════════════════════════════════════
+   API
+══════════════════════════════════════ */
+.api-tbl-wrap { background: var(--bg); border: 1.5px solid var(--rule); border-radius: 14px; overflow: hidden; margin-top: 52px; box-shadow: var(--s-sm); }
+.api-tbl { width: 100%; border-collapse: collapse; }
+.api-tbl thead { background: var(--ink); }
+.api-tbl thead th { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.4); padding: 14px 20px; text-align: left; }
+.api-tbl tbody tr { border-bottom: 1px solid var(--rule2); transition: background .1s; }
+.api-tbl tbody tr:hover { background: var(--bg-off); }
+.api-tbl tbody tr:last-child { border-bottom: none; }
+.api-tbl td { padding: 14px 20px; vertical-align: top; font-size: 14px; }
+.mtag { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 5px; }
+.m-post { background: #FFF3E0; color: #BF360C; border: 1px solid #FFCC80; }
+.m-get  { background: #E8F5E9; color: #1B5E20; border: 1px solid #A5D6A7; }
+.ep { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--teal-dk); }
+.api-desc { font-size: 13px; color: var(--ink3); line-height: 1.6; }
+
+/* ══════════════════════════════════════
+   CODE BLOCKS
+══════════════════════════════════════ */
+.code-block { background: #0D1117; border-radius: 10px; overflow: hidden; margin: 20px 0; box-shadow: var(--s-md); }
+.code-hdr { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: #161B22; border-bottom: 1px solid rgba(255,255,255,.07); }
+.code-lang { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.3); }
+.copy-btn { font-family: var(--mono); font-size: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.45); padding: 4px 14px; border-radius: 4px; cursor: pointer; transition: all .15s; }
+.copy-btn:hover { background: rgba(255,255,255,.12); color: rgba(255,255,255,.8); border-color: rgba(255,255,255,.3); }
+.copy-btn.ok { color: #69DB7C; border-color: #69DB7C; }
+pre { padding: 22px 20px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.75; color: #CDD9E5; }
+.kw  { color: #F47067; } .fn  { color: #8DDB8C; } .str { color: #96D0FF; }
+.cm  { color: #768390; font-style: italic; } .nu  { color: #F69D50; }
+.tl  { color: #6CB6FF; } .op  { color: #F47067; }
+
+/* ══════════════════════════════════════
+   TABS
+══════════════════════════════════════ */
+.tabs-wrap { margin-top: 44px; }
+.tab-list { display: flex; border-bottom: 2px solid var(--rule); }
+.tab-btn {
+  font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  padding: 12px 24px; background: none; border: none; cursor: pointer; color: var(--muted);
+  border-bottom: 3px solid transparent; margin-bottom: -2px;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ══════════════════════════════════════
+   STACK CLOUD
+══════════════════════════════════════ */
+.stack-wrap { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 44px; }
+.stack-pill {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  padding: 8px 16px; border-radius: 100px;
+  background: var(--bg); border: 1.5px solid var(--rule);
+  color: var(--ink2); box-shadow: var(--s-sm); transition: all .18s;
+}
+.stack-pill:hover { border-color: var(--teal-bd); color: var(--teal-dk); transform: translateY(-2px); box-shadow: var(--s-md); }
+.sdot { width: 9px; height: 9px; border-radius: 50%; }
+
+/* ══════════════════════════════════════
+   FOOTER
+══════════════════════════════════════ */
+footer {
+  background: var(--ink); padding: 64px 0 40px;
+  border-top: 3px solid var(--teal);
+}
+.footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 48px; margin-bottom: 52px; }
+.f-brand { font-family: var(--display); font-size: 32px; font-weight: 900; color: #fff; margin-bottom: 10px; }
+.f-sub { font-size: 13px; color: rgba(255,255,255,.4); line-height: 1.7; }
+.f-col-hdr { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.3); margin-bottom: 18px; }
+.f-links { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.f-links a { font-size: 13px; color: rgba(255,255,255,.5); text-decoration: none; transition: color .15s; }
+.f-links a:hover { color: rgba(255,255,255,.85); }
+.f-bottom { border-top: 1px solid rgba(255,255,255,.08); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; }
+.f-copy { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,.2); }
+.f-warn { font-family: var(--mono); font-size: 10px; font-weight: 600; color: #FFB74D; background: rgba(255,183,77,.1); border: 1px solid rgba(255,183,77,.25); padding: 6px 14px; border-radius: 5px; }
+
+/* ══════════════════════════════════════
+   COUNTERS (countup number in hero)
+══════════════════════════════════════ */
+@keyframes drawSVG { from{stroke-dashoffset:1000;} to{stroke-dashoffset:0;} }
+@keyframes sweepArc { from{stroke-dashoffset:310;} to{stroke-dashoffset:55;} }
+@keyframes rotNeedle { from{transform:rotate(-140deg);} to{transform:rotate(58deg);} }
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav id="nav">
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-mark">N</div>
+    <span class="nav-logo-text">NECAMS</span>
+  </a>
+  <div class="nav-divider"></div>
+  <span class="nav-tagline">SLE Flare Intelligence Platform</span>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#arch">Architecture</a>
+    <a href="#model">Model</a>
+    <a href="#causal">Causal</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#api">API</a>
+    <a href="#start">Quick Start</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section id="hero">
+  <div class="hero-stripe"></div>
+  <div class="hero-pattern"></div>
+  <div class="hero-glow"></div>
+  <div class="wrap">
+    <div class="hero-grid">
+
+      <div>
+        <div class="hero-pill">
+          <div class="hero-pill-dot"></div>
+          Clinical AI Platform &nbsp;·&nbsp; v1.0.0
+        </div>
+        <h1>NECAMS</h1>
+        <p class="hero-subtitle">Neuro-Causal Multimodal System</p>
+        <p class="lead">Early flare prediction in Systemic Lupus Erythematosus — powered by multimodal deep learning, causal inference, counterfactual simulation, and a RAG-grounded LLM assistant.</p>
+
+        <div class="hero-stats">
+          <div class="hstat">
+            <span class="hstat-v">3</span>
+            <span class="hstat-l">Input Modalities</span>
+          </div>
+          <div class="hstat">
+            <span class="hstat-v">&gt;0.85</span>
+            <span class="hstat-l">Target AUROC</span>
+          </div>
+          <div class="hstat">
+            <span class="hstat-v">7</span>
+            <span class="hstat-l">API Endpoints</span>
+          </div>
+          <div class="hstat">
+            <span class="hstat-v">12</span>
+            <span class="hstat-l">Biomarkers</span>
+          </div>
+        </div>
+
+        <div class="hero-ctas">
+          <a href="#start" class="btn btn-teal">▶&nbsp; Get Started</a>
+          <a href="#arch"  class="btn btn-ghost">Architecture →</a>
+        </div>
+      </div>
+
+      <!-- Risk Card -->
+      <div class="reveal d2">
+        <div class="risk-card">
+          <div class="risk-card-head">
+            <span class="risk-card-title">Patient SLE-7823 · Visit 6 · Jun 2024</span>
+            <span class="risk-alert">● FLARE ALERT</span>
+          </div>
+          <div class="risk-card-body">
+
+            <!-- Gauge -->
+            <svg width="100%" viewBox="0 0 280 156" style="display:block;margin-bottom:0;">
+              <defs>
+                <linearGradient id="gaugeG" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%"   stop-color="#2E7D32"/>
+                  <stop offset="38%"  stop-color="#E65100"/>
+                  <stop offset="100%" stop-color="#C62828"/>
+                </linearGradient>
+              </defs>
+              <!-- Track -->
+              <path d="M 30 130 A 110 110 0 0 1 250 130" fill="none" stroke="#EEF1F4" stroke-width="18" stroke-linecap="round"/>
+              <!-- Arc -->
+              <path d="M 30 130 A 110 110 0 0 1 250 130" fill="none"
+                stroke="url(#gaugeG)" stroke-width="18" stroke-linecap="round"
+                stroke-dasharray="345" stroke-dashoffset="345"
+                style="animation:sweepArc 2.2s .5s cubic-bezier(.4,0,.2,1) forwards;"/>
+              <!-- Needle -->
+              <g style="transform-origin:140px 130px;transform:rotate(-140deg);animation:rotNeedle 2.2s .5s cubic-bezier(.4,0,.2,1) forwards;">
+                <line x1="140" y1="130" x2="140" y2="36" stroke="#C62828" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <circle cx="140" cy="130" r="8" fill="#C62828"/>
+              <circle cx="140" cy="130" r="4" fill="white"/>
+              <!-- Zone labels -->
+              <text x="24"  y="148" font-family="IBM Plex Mono" font-size="10" fill="#6B7C8D">LOW</text>
+              <text x="129" y="24"  font-family="IBM Plex Mono" font-size="10" fill="#6B7C8D" text-anchor="middle">MOD</text>
+              <text x="258" y="148" font-family="IBM Plex Mono" font-size="10" fill="#6B7C8D" text-anchor="end">HIGH</text>
+            </svg>
+
+            <div class="gauge-num">82%</div>
+            <div class="gauge-label">HIGH FLARE RISK · CI 74–90%</div>
+
+            <div class="bm-rows">
+              <div class="bm-row" style="background:#FFEBEE;border-color:#FFCDD2;">
+                <span class="bm-row-name">Anti-dsDNA</span>
+                <span class="bm-row-val" style="color:#C62828;">142 IU/mL ↑↑</span>
+              </div>
+              <div class="bm-row" style="background:#FFF3E0;border-color:#FFCC80;">
+                <span class="bm-row-name">Complement C3</span>
+                <span class="bm-row-val" style="color:#E65100;">48 mg/dL ↓↓</span>
+              </div>
+              <div class="bm-row" style="background:#FFEBEE;border-color:#FFCDD2;">
+                <span class="bm-row-name">Proteinuria</span>
+                <span class="bm-row-val" style="color:#C62828;">1420 mg/24h ↑↑</span>
+              </div>
+              <div class="bm-row" style="background:#FFEBEE;border-color:#FFCDD2;">
+                <span class="bm-row-name">CRP</span>
+                <span class="bm-row-val" style="color:#C62828;">38 mg/L ↑</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ OVERVIEW ═══════════════ -->
+<section id="overview">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">What is NECAMS</div>
+      <h2>A complete SLE decision<br>support platform.</h2>
+      <p class="lead">Five AI subsystems unified into one tool: multimodal deep learning, causal discovery, counterfactual simulation, RAG knowledge retrieval, and a private on-premise LLM.</p>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat-card reveal d1">
+        <div class="feat-n">01</div>
+        <div class="feat-icon">🧠</div>
+        <div class="feat-title">Multimodal Prediction</div>
+        <div class="feat-desc">Fuses biomarker panels, clinical notes via ClinicalBERT, and medical images via ResNet-50 using gated cross-modal attention across longitudinal visits.</div>
+        <div class="feat-tag">PyTorch · BiLSTM · Attention</div>
+      </div>
+      <div class="feat-card reveal d2">
+        <div class="feat-n">02</div>
+        <div class="feat-icon">🔗</div>
+        <div class="feat-title">Causal Reasoning</div>
+        <div class="feat-desc">PC algorithm learns causal graph structure. 12 expert-curated edges encode SLE biomarker mechanisms with DoWhy-estimated effect sizes and refutation tests.</div>
+        <div class="feat-tag">causal-learn · DoWhy · NetworkX</div>
+      </div>
+      <div class="feat-card reveal d3">
+        <div class="feat-n">03</div>
+        <div class="feat-icon">🔮</div>
+        <div class="feat-title">Counterfactual Simulation</div>
+        <div class="feat-desc">Ask "what if Anti-dsDNA were reduced 30%?" — the SEM propagates interventions through the causal graph, recalculating risk with a full narrative report.</div>
+        <div class="feat-tag">SEM · Causal Propagation</div>
+      </div>
+      <div class="feat-card reveal d1">
+        <div class="feat-n">04</div>
+        <div class="feat-icon">📚</div>
+        <div class="feat-title">RAG Knowledge Base</div>
+        <div class="feat-desc">ACR/EULAR guidelines, SLEDAI-2K documentation, and lupus nephritis protocols are chunked, embedded with SentenceTransformers, and indexed in FAISS for instant retrieval.</div>
+        <div class="feat-tag">FAISS · SentenceTransformers</div>
+      </div>
+      <div class="feat-card reveal d2">
+        <div class="feat-n">05</div>
+        <div class="feat-icon">💬</div>
+        <div class="feat-title">Private LLM Assistant</div>
+        <div class="feat-desc">LM Studio runs a quantised model on-premise. The assistant explains predictions, answers biomarker questions, and generates treatment rationale — no data leaves the hospital network.</div>
+        <div class="feat-tag">LM Studio · FastAPI · RAG</div>
+      </div>
+      <div class="feat-card reveal d3">
+        <div class="feat-n">06</div>
+        <div class="feat-icon">📊</div>
+        <div class="feat-title">SHAP Explainability</div>
+        <div class="feat-desc">Shapley values attribute each of the 11 biomarkers' contribution to the prediction. Combined with causal path ranking, every prediction is fully auditable by clinicians.</div>
+        <div class="feat-tag">SHAP · Clinical Attribution</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ARCHITECTURE ═══════════════ -->
+<section id="arch" class="bg-off">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Architecture</div>
+      <h2>Six modular layers.<br>One unified platform.</h2>
+      <p class="lead">Hover any module to see exactly what it does. Every layer has clean interfaces enabling independent testing and deployment.</p>
+    </div>
+
+    <div class="arch-panel reveal">
+      <!-- Input -->
+      <div class="arch-layer" id="al0">
+        <div class="arch-layer-lbl">Input</div>
+        <div class="arch-modules">
+          <div class="arch-chip" style="background:rgba(0,188,212,.1);border-color:rgba(0,188,212,.3);color:#80DEEA;">🧪 Biomarker Panel<div class="arch-chip-tip">11 structured biomarkers per visit: ANA, Anti-dsDNA, C3, C4, CRP, ESR, platelets, proteinuria, WBC, lymphocytes, haemoglobin. Up to 24 longitudinal visits per patient.</div></div>
+          <div class="arch-chip" style="background:rgba(0,188,212,.1);border-color:rgba(0,188,212,.3);color:#80DEEA;">📝 Clinical Notes<div class="arch-chip-tip">Free-text doctor notes tokenised by Bio_ClinicalBERT (trained on MIMIC-III). Up to 512 tokens per visit. Handles abbreviations and clinical shorthand.</div></div>
+          <div class="arch-chip" style="background:rgba(0,188,212,.1);border-color:rgba(0,188,212,.3);color:#80DEEA;">🩻 Medical Images<div class="arch-chip-tip">Optional imaging modality. Missing inputs replaced by a learned null embedding, allowing graceful degradation when images are unavailable.</div></div>
+        </div>
+      </div>
+      <div class="arch-connector"><svg width="18" height="20"><path d="M 9 0 L 9 20" stroke="rgba(255,255,255,.25)" stroke-width="1.5" marker-end="url(#wh)"/><defs><marker id="wh" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 0 L5 9 L9 0" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.8"/></marker></defs></svg></div>
+
+      <!-- Encoders -->
+      <div class="arch-layer" id="al1">
+        <div class="arch-layer-lbl">Encoders</div>
+        <div class="arch-modules">
+          <div class="arch-chip" style="background:rgba(0,188,212,.15);border-color:rgba(0,188,212,.4);color:#4DD0E1;">TabularEncoder (MLP)<div class="arch-chip-tip">4-layer MLP with BatchNorm1d: 11→128→256→512→256 dims. ReLU activations. Dropout 0.3 / 0.2. Projects biomarkers into shared 256-dim embedding space.</div></div>
+          <div class="arch-chip" style="background:rgba(0,188,212,.15);border-color:rgba(0,188,212,.4);color:#4DD0E1;">TextEncoder (ClinicalBERT)<div class="arch-chip-tip">Bio_ClinicalBERT [CLS] token projection 768→256. Lower 8 of 12 transformer layers frozen to preserve clinical language representations. Fine-tuned on lupus notes.</div></div>
+          <div class="arch-chip" style="background:rgba(0,188,212,.15);border-color:rgba(0,188,212,.4);color:#4DD0E1;">ImageEncoder (ResNet-50)<div class="arch-chip-tip">ResNet-50 backbone with global average pooling → 2048 dims. Learnable projection head 2048→512→256 with LayerNorm + GELU. Backbone optionally frozen.</div></div>
+        </div>
+      </div>
+      <div class="arch-connector"><svg width="18" height="20"><use href="#wh-path"/><path id="wh-path" d="M 9 0 L 9 20" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/></svg></div>
+
+      <!-- Fusion -->
+      <div class="arch-layer" id="al2">
+        <div class="arch-layer-lbl">Fusion</div>
+        <div class="arch-modules">
+          <div class="arch-chip" style="background:rgba(230,81,0,.12);border-color:rgba(230,81,0,.4);color:#FFAB40;">⚡ GatedFusion — Multi-Head Cross-Modal Attention (4 heads)<div class="arch-chip-tip">Three 256-dim embeddings stacked as tokens → MultiheadAttention with 4 heads. Softmax gating network learns per-modality importance weights. Missing modalities use learned null vectors.</div></div>
+        </div>
+      </div>
+      <div class="arch-connector"><svg width="18" height="20"><path d="M 9 0 L 9 20" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/></svg></div>
+
+      <!-- Temporal -->
+      <div class="arch-layer" id="al3">
+        <div class="arch-layer-lbl">Temporal</div>
+        <div class="arch-modules">
+          <div class="arch-chip" style="background:rgba(63,81,181,.15);border-color:rgba(63,81,181,.4);color:#9FA8DA;">⏳ BiLSTM — 2 layers, hidden 256 · Temporal Attention Pooling<div class="arch-chip-tip">Bidirectional LSTM over T visit embeddings. Hidden dim 512 total (256 per direction). Temporal attention selects most informative visits. Variable sequences via pack_padded_sequence.</div></div>
+        </div>
+      </div>
+      <div class="arch-connector"><svg width="18" height="20"><path d="M 9 0 L 9 20" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/></svg></div>
+
+      <!-- Output -->
+      <div class="arch-layer" id="al4">
+        <div class="arch-layer-lbl">Output</div>
+        <div class="arch-modules">
+          <div class="arch-chip" style="background:rgba(198,40,40,.12);border-color:rgba(198,40,40,.4);color:#EF9A9A;">🎯 PredictionHead — Calibrated Classifier<div class="arch-chip-tip">3-layer MLP → logit. Learnable temperature scaling calibrates probabilities. Focal BCE loss (γ=2, pos_weight=3) corrects ~20% flare class imbalance.</div></div>
+          <div class="arch-chip" style="background:rgba(198,40,40,.12);border-color:rgba(198,40,40,.4);color:#EF9A9A;">📊 SHAP Attribution<div class="arch-chip-tip">Shapley values from the tabular encoder. Each of 11 biomarkers gets a signed SHAP value showing directional contribution to flare probability.</div></div>
+          <div class="arch-chip" style="background:rgba(198,40,40,.12);border-color:rgba(198,40,40,.4);color:#EF9A9A;">🔗 Causal + RAG + LLM<div class="arch-chip-tip">CausalReasoningAgent finds top-3 causal paths. RAG retrieves ACR/EULAR guidelines. LM Studio LLM generates a clinical explanation narrative.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ MODEL ═══════════════ -->
+<section id="model">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Neural Architecture</div>
+      <h2>Five purpose-built<br>components.</h2>
+      <p class="lead">Independently pretrained encoders. Gated cross-modal fusion handles missing data. BiLSTM captures longitudinal disease progression.</p>
+    </div>
+
+    <div class="model-grid">
+      <div class="model-card reveal d1"><div class="model-card-top" style="background:var(--teal);"></div>
+        <div class="m-icon">🖼</div><div class="m-name">Image Encoder</div>
+        <div class="m-desc">ResNet-50 pretrained on ImageNet-1K v2. Classifier head replaced with 2-layer projection: 2048→512→256 with LayerNorm + GELU activations.</div>
+        <div class="m-tag">torchvision · ResNet-50</div>
+      </div>
+      <div class="model-card reveal d2"><div class="model-card-top" style="background:var(--teal);"></div>
+        <div class="m-icon">📄</div><div class="m-name">Text Encoder</div>
+        <div class="m-desc">Bio_ClinicalBERT [CLS] token projected 768→256. Lower 8 transformer layers frozen. Dropout 0.2 on projection. Fine-tuned on SLE clinical notes.</div>
+        <div class="m-tag">HuggingFace · ClinicalBERT</div>
+      </div>
+      <div class="model-card reveal d3"><div class="model-card-top" style="background:var(--teal);"></div>
+        <div class="m-icon">🔢</div><div class="m-name">Tabular Encoder</div>
+        <div class="m-desc">4-layer MLP: 11→128→256→512→256. BatchNorm1d after layers 1–3. ReLU activations. Dropout 0.3/0.2 for regularisation. Maps biomarkers to shared space.</div>
+        <div class="m-tag">PyTorch · MLP + BatchNorm</div>
+      </div>
+      <div class="model-card reveal d1"><div class="model-card-top" style="background:var(--amber);"></div>
+        <div class="m-icon">⚡</div><div class="m-name">Gated Fusion</div>
+        <div class="m-desc">3-token cross-modal attention (4 heads, 256-dim). Softmax gating learns per-modality weights. Null embeddings for missing inputs ensure robust inference.</div>
+        <div class="m-tag">PyTorch · MultiheadAttention</div>
+      </div>
+      <div class="model-card reveal d2"><div class="model-card-top" style="background:#3F51B5;"></div>
+        <div class="m-icon">⏳</div><div class="m-name">Temporal BiLSTM</div>
+        <div class="m-desc">2-layer bidirectional LSTM, hidden 256 per direction (512 total). Temporal attention pooling selects most informative visits. Handles 1–24 visits per patient.</div>
+        <div class="m-tag">PyTorch · BiLSTM + Attention</div>
+      </div>
+      <div class="model-card reveal d3"><div class="model-card-top" style="background:var(--red);"></div>
+        <div class="m-icon">🎯</div><div class="m-name">Prediction Head</div>
+        <div class="m-desc">3-layer MLP with learnable temperature scaling. Focal BCE (γ=2) with pos_weight=3 addresses ~20% flare prevalence imbalance. Outputs calibrated probability + CI.</div>
+        <div class="m-tag">Focal BCE · Temperature Scaling</div>
+      </div>
+    </div>
+
+    <!-- Trajectory Chart -->
+    <div class="traj-card reveal">
+      <div class="traj-header">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Sample Model Output</div>
+          <div style="font-family:var(--display);font-size:21px;font-weight:700;color:var(--ink);">6-Visit Flare Trajectory — Patient SLE-7823</div>
+        </div>
+        <div class="traj-legend">
+          <div class="legend-item"><svg width="24" height="4"><line x1="0" y1="2" x2="24" y2="2" stroke="#C62828" stroke-width="2.5"/></svg> Flare Risk</div>
+          <div class="legend-item"><svg width="24" height="4"><line x1="0" y1="2" x2="24" y2="2" stroke="#0097A7" stroke-width="2" stroke-dasharray="5,3"/></svg> Anti-dsDNA</div>
+        </div>
+      </div>
+      <svg width="100%" viewBox="0 0 860 180" style="overflow:visible;">
+        <!-- Grid -->
+        <line x1="70" y1="20"  x2="840" y2="20"  stroke="#EEF1F4" stroke-width="1"/>
+        <line x1="70" y1="60"  x2="840" y2="60"  stroke="#EEF1F4" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="70" y1="100" x2="840" y2="100" stroke="#EEF1F4" stroke-width="1"/>
+        <line x1="70" y1="140" x2="840" y2="140" stroke="#EEF1F4" stroke-width="1"/>
+        <!-- 65% threshold -->
+        <line x1="70" y1="49" x2="840" y2="49" stroke="#E65100" stroke-width="1.5" stroke-dasharray="8,5" opacity=".6"/>
+        <text x="845" y="53" font-family="IBM Plex Mono" font-size="10" fill="#E65100">65%</text>
+        <!-- Area fill under risk -->
+        <path d="M 70 118 L 212 110 L 354 101 L 496 74 L 638 43 L 780 18 L 780 140 L 70 140 Z" fill="#C62828" opacity=".05"/>
+        <!-- Anti-dsDNA dashed -->
+        <path d="M 70 126 L 212 121 L 354 113 L 496 99 L 638 79 L 780 50"
+          fill="none" stroke="#0097A7" stroke-width="2" stroke-dasharray="6,4"
+          stroke-dashoffset="700" style="animation:drawSVG 2.2s .9s ease forwards;"/>
+        <!-- Risk line -->
+        <path d="M 70 118 L 212 110 L 354 101 L 496 74 L 638 43 L 780 18"
+          fill="none" stroke="#C62828" stroke-width="3.5"
+          stroke-dasharray="900" stroke-dashoffset="900"
+          style="animation:drawSVG 1.9s .3s ease forwards;"/>
+        <!-- Data points -->
+        <circle cx="70"  cy="118" r="5.5" fill="white" stroke="#C62828" stroke-width="2.5"/>
+        <circle cx="212" cy="110" r="5.5" fill="white" stroke="#C62828" stroke-width="2.5"/>
+        <circle cx="354" cy="101" r="5.5" fill="white" stroke="#C62828" stroke-width="2.5"/>
+        <circle cx="496" cy="74"  r="5.5" fill="white" stroke="#E65100" stroke-width="2.5"/>
+        <circle cx="638" cy="43"  r="5.5" fill="white" stroke="#E65100" stroke-width="2.5"/>
+        <circle cx="780" cy="18"  r="8"   fill="#C62828" stroke="white" stroke-width="3"/>
+        <!-- Value labels -->
+        <text x="70"  y="106" font-family="IBM Plex Mono" font-size="9" fill="#C62828" text-anchor="middle">12%</text>
+        <text x="212" y="98"  font-family="IBM Plex Mono" font-size="9" fill="#C62828" text-anchor="middle">18%</text>
+        <text x="354" y="89"  font-family="IBM Plex Mono" font-size="9" fill="#C62828" text-anchor="middle">24%</text>
+        <text x="496" y="62"  font-family="IBM Plex Mono" font-size="9" fill="#E65100" text-anchor="middle">39%</text>
+        <text x="638" y="31"  font-family="IBM Plex Mono" font-size="9" fill="#E65100" text-anchor="middle">61%</text>
+        <text x="780" y="8"   font-family="IBM Plex Mono" font-size="11" fill="#C62828" font-weight="700" text-anchor="middle">82%</text>
+        <!-- Y axis -->
+        <text x="60" y="24"   font-family="IBM Plex Mono" font-size="9" fill="#B0BFCB" text-anchor="end">100%</text>
+        <text x="60" y="64"   font-family="IBM Plex Mono" font-size="9" fill="#B0BFCB" text-anchor="end">50%</text>
+        <text x="60" y="104"  font-family="IBM Plex Mono" font-size="9" fill="#B0BFCB" text-anchor="end">25%</text>
+        <text x="60" y="144"  font-family="IBM Plex Mono" font-size="9" fill="#B0BFCB" text-anchor="end">0%</text>
+        <!-- X axis -->
+        <text x="70"  y="160" font-family="IBM Plex Mono" font-size="9" fill="#6B7C8D" text-anchor="middle">V1 Jan</text>
+        <text x="212" y="160" font-family="IBM Plex Mono" font-size="9" fill="#6B7C8D" text-anchor="middle">V2 Feb</text>
+        <text x="354" y="160" font-family="IBM Plex Mono" font-size="9" fill="#6B7C8D" text-anchor="middle">V3 Mar</text>
+        <text x="496" y="160" font-family="IBM Plex Mono" font-size="9" fill="#E65100" text-anchor="middle">V4 Apr</text>
+        <text x="638" y="160" font-family="IBM Plex Mono" font-size="9" fill="#E65100" text-anchor="middle">V5 May</text>
+        <text x="780" y="160" font-family="IBM Plex Mono" font-size="9" fill="#C62828" font-weight="700" text-anchor="middle">V6 Jun ▲</text>
+      </svg>
+
+      <!-- SHAP -->
+      <div style="margin-top:28px;padding-top:24px;border-top:1.5px solid var(--rule);">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;">SHAP Feature Attribution — Visit 6</div>
+        <div id="shap-rows"></div>
+        <div style="display:flex;gap:24px;margin-top:14px;font-family:var(--mono);font-size:11px;color:var(--muted);">
+          <span style="display:flex;align-items:center;gap:7px;"><span style="width:14px;height:10px;background:#C62828;border-radius:2px;display:inline-block;opacity:.8;"></span>Increases risk</span>
+          <span style="display:flex;align-items:center;gap:7px;"><span style="width:14px;height:10px;background:#0097A7;border-radius:2px;display:inline-block;opacity:.8;"></span>Decreases risk</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ CAUSAL ═══════════════ -->
+<section id="causal" class="bg-off">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Causal Reasoning</div>
+      <h2>Not correlation.<br>Mechanistic causation.</h2>
+      <p class="lead">12 expert-curated causal edges encode SLE biomarker mechanisms. The PC algorithm learns structure from cohort data. DoWhy estimates effect sizes with refutation testing.</p>
+    </div>
+
+    <div class="causal-layout">
+      <div class="causal-graph-wrap reveal">
+        <div class="causal-graph-hdr">SLE Causal Network — Patient SLE-7823</div>
+        <svg width="100%" viewBox="0 0 560 300" style="overflow:visible;">
+          <defs>
+            <marker id="ar-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#EF9A9A"/></marker>
+            <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#FFAB40"/></marker>
+          </defs>
+          <!-- Edges -->
+          <path d="M 122 75 Q 194 46 236 73"   fill="none" stroke="rgba(239,154,154,.6)" stroke-width="2" marker-end="url(#ar-r)"/>
+          <path d="M 122 95 Q 190 136 236 118" fill="none" stroke="rgba(239,154,154,.6)" stroke-width="2" marker-end="url(#ar-r)"/>
+          <path d="M 304 73 Q 352 53 374 73"   fill="none" stroke="rgba(255,171,64,.6)"  stroke-width="2" marker-end="url(#ar-a)"/>
+          <path d="M 304 118 Q 352 100 374 93" fill="none" stroke="rgba(255,171,64,.6)"  stroke-width="2" marker-end="url(#ar-a)"/>
+          <path d="M 446 78 Q 492 64 516 118"  fill="none" stroke="rgba(239,154,154,.6)" stroke-width="2" marker-end="url(#ar-r)"/>
+          <path d="M 446 95 Q 480 92 516 130"  fill="none" stroke="rgba(239,154,154,.7)" stroke-width="2.5" marker-end="url(#ar-r)"/>
+          <path d="M 446 112 Q 482 132 516 150" fill="none" stroke="rgba(239,154,154,.6)" stroke-width="2" marker-end="url(#ar-r)"/>
+          <path d="M 544 168 Q 534 220 516 242" fill="none" stroke="rgba(239,154,154,.8)" stroke-width="3" marker-end="url(#ar-r)"/>
+
+          <!-- Anti-dsDNA -->
+          <rect x="44" y="60" width="78" height="52" rx="8" fill="#1E2A3A" stroke="#EF9A9A" stroke-width="1.5"/>
+          <text x="83" y="79"  font-family="IBM Plex Mono" font-size="8.5" fill="#EF9A9A" font-weight="700" text-anchor="middle">Anti-dsDNA</text>
+          <text x="83" y="92"  font-family="IBM Plex Mono" font-size="8"   fill="rgba(255,255,255,.4)" text-anchor="middle">142 IU/mL</text>
+          <text x="83" y="104" font-family="IBM Plex Mono" font-size="7.5" fill="#EF9A9A" text-anchor="middle">↑ HIGH</text>
+          <circle cx="118" cy="62" r="5" fill="#C62828" style="animation:dot 1.2s ease infinite;"/>
+
+          <!-- C3 -->
+          <rect x="234" y="44" width="70" height="52" rx="8" fill="#1E2A3A" stroke="#FFAB40" stroke-width="1.5"/>
+          <text x="269" y="63"  font-family="IBM Plex Mono" font-size="8.5" fill="#FFAB40" font-weight="700" text-anchor="middle">Comp C3</text>
+          <text x="269" y="76"  font-family="IBM Plex Mono" font-size="8"   fill="rgba(255,255,255,.4)" text-anchor="middle">48 mg/dL</text>
+          <text x="269" y="89"  font-family="IBM Plex Mono" font-size="7.5" fill="#FFAB40" text-anchor="middle">↓ LOW</text>
+
+          <!-- C4 -->
+          <rect x="234" y="106" width="70" height="52" rx="8" fill="#1E2A3A" stroke="#FFAB40" stroke-width="1.5"/>
+          <text x="269" y="125" font-family="IBM Plex Mono" font-size="8.5" fill="#FFAB40" font-weight="700" text-anchor="middle">Comp C4</text>
+          <text x="269" y="138" font-family="IBM Plex Mono" font-size="8"   fill="rgba(255,255,255,.4)" text-anchor="middle">9 mg/dL</text>
+          <text x="269" y="151" font-family="IBM Plex Mono" font-size="7.5" fill="#FFAB40" text-anchor="middle">↓ LOW</text>
+
+          <!-- Immune Activation -->
+          <rect x="372" y="58" width="74" height="52" rx="8" fill="#1E2A3A" stroke="#EF9A9A" stroke-width="1.5"/>
+          <text x="409" y="76"  font-family="IBM Plex Mono" font-size="7.5" fill="#EF9A9A" font-weight="700" text-anchor="middle">IMMUNE</text>
+          <text x="409" y="88"  font-family="IBM Plex Mono" font-size="7.5" fill="#EF9A9A" font-weight="700" text-anchor="middle">ACTIVATION</text>
+          <text x="409" y="103" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(255,255,255,.4)" text-anchor="middle">Active</text>
+
+          <!-- CRP -->
+          <rect x="502" y="98" width="62" height="44" rx="8" fill="#1E2A3A" stroke="#EF9A9A" stroke-width="1.5"/>
+          <text x="533" y="116" font-family="IBM Plex Mono" font-size="8.5" fill="#EF9A9A" font-weight="700" text-anchor="middle">CRP</text>
+          <text x="533" y="129" font-family="IBM Plex Mono" font-size="8"   fill="rgba(255,255,255,.4)" text-anchor="middle">38 mg/L</text>
+          <text x="533" y="138" font-family="IBM Plex Mono" font-size="7"   fill="#EF9A9A" text-anchor="middle">↑</text>
+
+          <!-- Proteinuria -->
+          <rect x="500" y="154" width="66" height="44" rx="8" fill="#1E2A3A" stroke="#EF9A9A" stroke-width="1.5"/>
+          <text x="533" y="172" font-family="IBM Plex Mono" font-size="7.5" fill="#EF9A9A" font-weight="700" text-anchor="middle">PROTEINURIA</text>
+          <text x="533" y="185" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(255,255,255,.4)" text-anchor="middle">1420 mg/24h</text>
+          <text x="533" y="194" font-family="IBM Plex Mono" font-size="7"   fill="#EF9A9A" text-anchor="middle">↑↑</text>
+
+          <!-- SLE Flare -->
+          <rect x="470" y="240" width="96" height="46" rx="10" fill="rgba(198,40,40,.18)" stroke="#C62828" stroke-width="2.5"/>
+          <text x="518" y="259" font-family="IBM Plex Mono" font-size="9"  fill="#EF9A9A" font-weight="700" text-anchor="middle">SLE FLARE</text>
+          <text x="518" y="275" font-family="IBM Plex Mono" font-size="13" fill="#EF5350" font-weight="700" text-anchor="middle">82% Risk</text>
+          <circle cx="560" cy="243" r="5" fill="#C62828" style="animation:dot .9s ease infinite;"/>
+        </svg>
+      </div>
+
+      <!-- Chain cards -->
+      <div class="reveal">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;">Ranked Causal Pathways</div>
+
+        <div class="chain-card">
+          <div class="chain-nodes">
+            <div class="chain-n" style="background:#FFEBEE;border-color:#FFCDD2;color:#C62828;">Anti-dsDNA ↑</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#FFF3E0;border-color:#FFCC80;color:#E65100;">C3 ↓</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#FFEBEE;border-color:#FFCDD2;color:#C62828;">Immune Act.</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#C62828;border-color:#C62828;color:#fff;">Flare</div>
+          </div>
+          <div class="chain-strength-row">
+            <div class="strength-track"><div class="strength-fill" style="width:0;background:#C62828;" data-width="73"></div></div>
+            <div class="strength-val" style="color:#C62828;">0.73</div>
+          </div>
+          <div class="chain-desc-txt">Immune complex formation → classical complement consumption → systemic inflammation</div>
+        </div>
+
+        <div class="chain-card">
+          <div class="chain-nodes">
+            <div class="chain-n" style="background:#FFEBEE;border-color:#FFCDD2;color:#C62828;">Anti-dsDNA ↑</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#FFEBEE;border-color:#FFCDD2;color:#C62828;">Proteinuria ↑</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#C62828;border-color:#C62828;color:#fff;">Flare</div>
+          </div>
+          <div class="chain-strength-row">
+            <div class="strength-track"><div class="strength-fill" style="width:0;background:#E65100;" data-width="58"></div></div>
+            <div class="strength-val" style="color:#E65100;">0.58</div>
+          </div>
+          <div class="chain-desc-txt">Glomerular immune complex deposition → lupus nephritis → renal flare</div>
+        </div>
+
+        <div class="chain-card">
+          <div class="chain-nodes">
+            <div class="chain-n" style="background:#FFEBEE;border-color:#FFCDD2;color:#C62828;">Immune Act.</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#FFEBEE;border-color:#FFCDD2;color:#C62828;">CRP ↑</div>
+            <div class="chain-arr">→</div>
+            <div class="chain-n" style="background:#C62828;border-color:#C62828;color:#fff;">Flare</div>
+          </div>
+          <div class="chain-strength-row">
+            <div class="strength-track"><div class="strength-fill" style="width:0;background:#0097A7;" data-width="41"></div></div>
+            <div class="strength-val" style="color:#0097A7;">0.41</div>
+          </div>
+          <div class="chain-desc-txt">Acute-phase response → hepatic CRP synthesis → systemic flare marker</div>
+        </div>
+
+        <div style="background:var(--teal-bg);border:1.5px solid var(--teal-bd);border-radius:10px;padding:16px 18px;margin-top:4px;">
+          <div style="font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-dk);margin-bottom:8px;">Counterfactual Preview</div>
+          <div style="font-size:13px;color:var(--ink2);line-height:1.7;">Reduce Anti-dsDNA by 30% → C3 rises to ~72 mg/dL → risk drops <strong style="color:#C62828;font-family:var(--mono);">82%</strong> → <strong style="color:#0097A7;font-family:var(--mono);">54%</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Biomarker table -->
+    <div class="bm-tbl-wrap reveal" style="margin-top:60px;">
+      <table class="bm-tbl"><thead><tr><th>Biomarker</th><th>Reference Range</th><th>Patient Value</th><th>Deviation</th><th>Status</th></tr></thead>
+      <tbody id="bm-tbody"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ PIPELINE ═══════════════ -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Data Pipeline</div>
+      <h2>Reproducible. Versioned.<br>Production-ready.</h2>
+      <p class="lead">Five DVC stages orchestrated by Apache Airflow. Every run versioned in MLflow. Full reproducibility from raw data to deployed model.</p>
+    </div>
+    <div class="pipeline-layout">
+      <div class="pipe-track">
+        <div class="pipe-step reveal d1"><div class="pipe-num">1</div><div class="pipe-body"><div class="pipe-title">Raw Ingestion</div><div class="pipe-desc">Load biomarker CSVs and FHIR R4 exports from clinical systems. Supports batch and incremental ingestion patterns with deduplication.</div><div class="pipe-badge">📁 DVC · raw_ingest</div></div></div>
+        <div class="pipe-step reveal d2"><div class="pipe-num">2</div><div class="pipe-body"><div class="pipe-title">Validation</div><div class="pipe-desc">Great Expectations checks: physiological ranges for all 11 biomarkers, visit completeness, patient ID integrity, temporal ordering.</div><div class="pipe-badge">✅ DVC · validate</div></div></div>
+        <div class="pipe-step reveal d3"><div class="pipe-num">3</div><div class="pipe-body"><div class="pipe-title">Preprocessing</div><div class="pipe-desc">RobustScaler normalisation (outlier resistant), column-median imputation for missing values, temporal alignment across irregular visit schedules.</div><div class="pipe-badge">⚙️ sklearn · RobustScaler</div></div></div>
+        <div class="pipe-step reveal d4"><div class="pipe-num">4</div><div class="pipe-body"><div class="pipe-title">Feature Engineering</div><div class="pipe-desc">Lag-1 features, visit-to-visit delta (rate of change), rolling 3-visit statistics for Anti-dsDNA, C3, C4. All temporal patterns captured.</div><div class="pipe-badge">📐 pandas · features</div></div></div>
+        <div class="pipe-step reveal d5"><div class="pipe-num">5</div><div class="pipe-body"><div class="pipe-title">Train · Track · Register</div><div class="pipe-desc">Patient-level stratified split preventing visit leakage. MLflow logs AUROC, AUPRC, F1, calibration ECE. Best checkpoint auto-registered.</div><div class="pipe-badge">📊 MLflow · experiment tracking</div></div></div>
+      </div>
+
+      <div>
+        <div class="markov-card reveal d1">
+          <div class="markov-hdr">Synthetic Patient Simulator — 5-State Markov Model</div>
+          <div class="mstate" style="background:#E8F5E9;border-color:#A5D6A7;"><span class="mstate-lbl" style="color:#2E7D32;">● STABLE</span><span class="mstate-detail">Anti-dsDNA &lt;10 · C3 normal</span></div>
+          <div class="mstate-arrow">↓ P=0.20</div>
+          <div class="mstate" style="background:#E0F7FA;border-color:#80DEEA;"><span class="mstate-lbl" style="color:#00697A;">◐ MILD ACTIVITY</span><span class="mstate-detail">Anti-dsDNA ↑ · ESR ↑</span></div>
+          <div class="mstate-arrow">↓ P=0.20</div>
+          <div class="mstate" style="background:#FFF3E0;border-color:#FFCC80;"><span class="mstate-lbl" style="color:#E65100;">⚠ PRE-FLARE</span><span class="mstate-detail">Anti-dsDNA rising · C3↓</span></div>
+          <div class="mstate-arrow">↓ P=0.45</div>
+          <div class="mstate" style="background:#FFEBEE;border-color:#FFCDD2;"><span class="mstate-lbl" style="color:#C62828;">🔴 FLARE</span><span class="mstate-detail">Anti-dsDNA high · C3 very low</span></div>
+          <div class="mstate-arrow">↓ P=0.60</div>
+          <div class="mstate" style="background:var(--bg-off);border-color:var(--rule);"><span class="mstate-lbl" style="color:var(--ink3);">↗ RECOVERY</span><span class="mstate-detail">Improving on treatment</span></div>
+          <div style="margin-top:12px;font-family:var(--mono);font-size:10px;color:var(--muted);">Default: 500 patients × 12 visits · ~15% flare rate</div>
+        </div>
+
+        <div style="background:var(--bg);border:1.5px solid var(--rule);border-radius:12px;padding:22px;" class="reveal d2">
+          <div style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;">Service Ports</div>
+          <div class="svc-grid">
+            <div class="svc-cell"><div class="svc-port">:8000</div><div class="svc-name">FastAPI</div></div>
+            <div class="svc-cell"><div class="svc-port">:3000</div><div class="svc-name">React UI</div></div>
+            <div class="svc-cell"><div class="svc-port">:5000</div><div class="svc-name">MLflow</div></div>
+            <div class="svc-cell"><div class="svc-port">:8080</div><div class="svc-name">Airflow</div></div>
+            <div class="svc-cell"><div class="svc-port">:9090</div><div class="svc-name">Prometheus</div></div>
+            <div class="svc-cell"><div class="svc-port">:3001</div><div class="svc-name">Grafana</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ API ═══════════════ -->
+<section id="api" class="bg-off">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">REST API</div>
+      <h2>Seven endpoints.<br>JWT secured.</h2>
+      <p class="lead">FastAPI with Pydantic v2. Physiological range validation enforced at the API boundary. Full OpenAPI docs at <code style="font-family:var(--mono);font-size:14px;background:var(--bg-off2);padding:2px 8px;border-radius:4px;color:var(--teal-dk);">/api/docs</code>.</p>
+    </div>
+    <div class="api-tbl-wrap reveal">
+      <table class="api-tbl">
+        <thead><tr><th style="width:80px;">Method</th><th style="width:220px;">Endpoint</th><th>Description</th><th style="width:80px;">Auth</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mtag m-post">POST</span></td><td><span class="ep">/api/v1/token</span></td><td class="api-desc">Issue JWT bearer token from username + password credentials.</td><td><span style="font-family:var(--mono);font-size:11px;color:var(--muted);">Public</span></td></tr>
+          <tr><td><span class="mtag m-post">POST</span></td><td><span class="ep">/api/v1/predict</span></td><td class="api-desc">Flare probability from 1–24 longitudinal visits. Returns probability, risk level, 95% CI, and top 5 SHAP features.</td><td><span class="badge badge-g">JWT</span></td></tr>
+          <tr><td><span class="mtag m-post">POST</span></td><td><span class="ep">/api/v1/explain</span></td><td class="api-desc">Multi-layer explanation: SHAP values + causal chain reasoning + RAG context + LLM narrative.</td><td><span class="badge badge-g">JWT</span></td></tr>
+          <tr><td><span class="mtag m-post">POST</span></td><td><span class="ep">/api/v1/counterfactual</span></td><td class="api-desc">What-if simulation: set/scale/shift an intervention → SEM propagation → new risk estimate + report.</td><td><span class="badge badge-g">JWT</span></td></tr>
+          <tr><td><span class="mtag m-get">GET</span></td><td><span class="ep">/api/v1/causal-graph</span></td><td class="api-desc">Full causal graph as Cytoscape.js JSON with node metadata and edge mechanisms.</td><td><span class="badge badge-g">JWT</span></td></tr>
+          <tr><td><span class="mtag m-post">POST</span></td><td><span class="ep">/api/v1/chat</span></td><td class="api-desc">RAG-grounded LLM clinical assistant via LM Studio. Conversation history maintained. Patient context injected automatically.</td><td><span class="badge badge-g">JWT</span></td></tr>
+          <tr><td><span class="mtag m-get">GET</span></td><td><span class="ep">/api/v1/health</span></td><td class="api-desc">Service health check — returns status, version, ISO timestamp.</td><td><span style="font-family:var(--mono);font-size:11px;color:var(--muted);">Public</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ QUICK START ═══════════════ -->
+<section id="start">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Quick Start</div>
+      <h2>Up and running<br>in four commands.</h2>
+    </div>
+
+    <div class="tabs-wrap reveal">
+      <div class="tab-list">
+        <button class="tab-btn active" onclick="tab(this,'docker')">Docker</button>
+        <button class="tab-btn"        onclick="tab(this,'dev')">Development</button>
+        <button class="tab-btn"        onclick="tab(this,'usage')">API Usage</button>
+        <button class="tab-btn"        onclick="tab(this,'sim')">Synthetic Data</button>
+      </div>
+      <div>
+        <div class="panel active" id="p-docker">
+          <div class="code-block">
+            <div class="code-hdr"><span class="code-lang">bash</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+            <pre><span class="cm"># 1. Extract and enter the project</span>
+<span class="fn">unzip</span> NECAMS.zip <span class="op">&&</span> <span class="fn">cd</span> necams_full
+
+<span class="cm"># 2. Configure environment</span>
+<span class="fn">cp</span> .env.example .env
+<span class="cm"># Edit .env — set NECAMS_SECRET_KEY to a strong random string</span>
+
+<span class="cm"># 3. Start full stack (API + MLflow + Airflow + Prometheus + Grafana)</span>
+<span class="fn">docker</span> compose up -d
+
+<span class="cm"># 4. Verify health</span>
+<span class="fn">curl</span> http://localhost:8000/api/v1/health
+<span class="cm"># {"status":"healthy","service":"NECAMS","version":"1.0.0"}</span></pre>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;">
+            <div style="background:var(--teal-bg);border:1.5px solid var(--teal-bd);border-radius:8px;padding:14px;"><div style="font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-dk);margin-bottom:4px;">API DOCS</div><div style="font-family:var(--mono);font-size:12px;color:var(--ink);">localhost:8000/api/docs</div></div>
+            <div style="background:var(--amber-bg);border:1.5px solid var(--amber-bd);border-radius:8px;padding:14px;"><div style="font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:4px;">MLFLOW UI</div><div style="font-family:var(--mono);font-size:12px;color:var(--ink);">localhost:5000</div></div>
+            <div style="background:var(--green-bg);border:1.5px solid var(--green-bd);border-radius:8px;padding:14px;"><div style="font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:4px;">GRAFANA</div><div style="font-family:var(--mono);font-size:12px;color:var(--ink);">localhost:3001</div></div>
+          </div>
+        </div>
+
+        <div class="panel" id="p-dev">
+          <div class="code-block">
+            <div class="code-hdr"><span class="code-lang">bash</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+            <pre><span class="cm"># Python 3.11+ required</span>
+<span class="fn">pip</span> install -r requirements.txt
+
+<span class="cm"># Generate synthetic training cohort</span>
+<span class="fn">python</span> simulator/patient.py
+<span class="cm"># → 500 patients × 12 visits → data/synthetic_cohort.parquet</span>
+
+<span class="cm"># Run the full DVC pipeline (validate → features → train)</span>
+<span class="fn">dvc</span> repro
+
+<span class="cm"># Or train directly with custom config</span>
+<span class="fn">python</span> models/train.py \
+  --train-data data/processed/train.parquet \
+  --val-data   data/processed/val.parquet   \
+  --epochs <span class="nu">50</span> --lr <span class="nu">1e-4</span> --embed-dim <span class="nu">256</span>
+
+<span class="cm"># Start API with hot-reload</span>
+<span class="fn">uvicorn</span> api.main:app --reload --port <span class="nu">8000</span></pre>
+          </div>
+        </div>
+
+        <div class="panel" id="p-usage">
+          <div class="code-block">
+            <div class="code-hdr"><span class="code-lang">python</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+            <pre><span class="kw">import</span> requests
+
+<span class="cm"># ── Authenticate ─────────────────────────────────────</span>
+token = requests.<span class="fn">post</span>(<span class="str">"http://localhost:8000/api/v1/token"</span>,
+    json={<span class="str">"username"</span>: <span class="str">"dr_smith"</span>, <span class="str">"password"</span>: <span class="str">"any"</span>}
+).json()[<span class="str">"access_token"</span>]
+headers = {<span class="str">"Authorization"</span>: <span class="tl">f</span><span class="str">"Bearer {token}"</span>}
+
+<span class="cm"># ── Predict flare risk ────────────────────────────────</span>
+pred = requests.<span class="fn">post</span>(<span class="str">"http://localhost:8000/api/v1/predict"</span>,
+    headers=headers, json={
+        <span class="str">"patient_id"</span>: <span class="str">"SLE-7823"</span>,
+        <span class="str">"visits"</span>: [{
+            <span class="str">"visit_date"</span>: <span class="str">"2024-06-01"</span>,
+            <span class="str">"biomarkers"</span>: {
+                <span class="str">"anti_dsdna"</span>: <span class="nu">142</span>, <span class="str">"complement_c3"</span>: <span class="nu">48</span>,
+                <span class="str">"complement_c4"</span>: <span class="nu">9</span>,   <span class="str">"crp"</span>: <span class="nu">38</span>,
+                <span class="str">"proteinuria"</span>: <span class="nu">1420</span>
+            }
+        }]
+    }).json()
+
+<span class="kw">print</span>(pred[<span class="str">"flare_probability"</span>])  <span class="cm"># 0.82</span>
+<span class="kw">print</span>(pred[<span class="str">"risk_level"</span>])         <span class="cm"># "HIGH"</span>
+
+<span class="cm"># ── Counterfactual: reduce Anti-dsDNA 30% ─────────────</span>
+cf = requests.<span class="fn">post</span>(<span class="str">"http://localhost:8000/api/v1/counterfactual"</span>,
+    headers=headers, json={
+        <span class="str">"patient_id"</span>: <span class="str">"SLE-7823"</span>,
+        <span class="str">"biomarkers"</span>: {<span class="str">"Anti_dsDNA"</span>: <span class="nu">142</span>},
+        <span class="str">"variable"</span>: <span class="str">"Anti_dsDNA"</span>,
+        <span class="str">"intervention_type"</span>: <span class="str">"scale"</span>,
+        <span class="str">"value"</span>: <span class="nu">0.70</span>
+    }).json()
+
+<span class="kw">print</span>(cf[<span class="str">"counterfactual_probability"</span>])  <span class="cm"># 0.54</span>
+<span class="kw">print</span>(cf[<span class="str">"risk_change"</span>])                 <span class="cm"># -0.28</span></pre>
+          </div>
+        </div>
+
+        <div class="panel" id="p-sim">
+          <div class="code-block">
+            <div class="code-hdr"><span class="code-lang">python</span><button class="copy-btn" onclick="cp(this)">Copy</button></div>
+            <pre><span class="kw">from</span> simulator.patient <span class="kw">import</span> SyntheticPatientSimulator
+
+sim = <span class="fn">SyntheticPatientSimulator</span>(
+    n_patients=<span class="nu">500</span>, n_visits=<span class="nu">12</span>,
+    visit_interval_days=<span class="nu">30</span>, seed=<span class="nu">42</span>
+)
+df = sim.<span class="fn">generate_cohort</span>()
+
+<span class="kw">print</span>(df.shape)                         <span class="cm"># (6000, 18)</span>
+<span class="kw">print</span>(df[<span class="str">"flare_label"</span>].<span class="fn">mean</span>())         <span class="cm"># ~0.15</span>
+<span class="kw">print</span>(df[<span class="str">"disease_state"</span>].<span class="fn">value_counts</span>())
+<span class="cm"># stable         2520  (42%)</span>
+<span class="cm"># mild_activity  1500  (25%)</span>
+<span class="cm"># recovery        720  (12%)</span>
+<span class="cm"># flare           780  (13%)</span>
+<span class="cm"># pre_flare       480  ( 8%)</span>
+
+sim.<span class="fn">save_cohort</span>(<span class="str">"data/synthetic_cohort.parquet"</span>)</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stack -->
+    <div style="margin-top:72px;" class="reveal">
+      <div class="eyebrow">Technology Stack</div>
+      <div class="stack-wrap">
+        <div class="stack-pill"><div class="sdot" style="background:#EE4C2C;"></div>PyTorch 2.x</div>
+        <div class="stack-pill"><div class="sdot" style="background:#FFB703;"></div>HuggingFace Transformers</div>
+        <div class="stack-pill"><div class="sdot" style="background:#EE4C2C;"></div>torchvision · ResNet-50</div>
+        <div class="stack-pill"><div class="sdot" style="background:#0097A7;"></div>causal-learn · PC Algo</div>
+        <div class="stack-pill"><div class="sdot" style="background:#0097A7;"></div>DoWhy</div>
+        <div class="stack-pill"><div class="sdot" style="background:#3F51B5;"></div>NetworkX</div>
+        <div class="stack-pill"><div class="sdot" style="background:#1C74D4;"></div>FAISS</div>
+        <div class="stack-pill"><div class="sdot" style="background:#22C55E;"></div>SentenceTransformers</div>
+        <div class="stack-pill"><div class="sdot" style="background:#009688;"></div>FastAPI</div>
+        <div class="stack-pill"><div class="sdot" style="background:#E92063;"></div>Pydantic v2</div>
+        <div class="stack-pill"><div class="sdot" style="background:#0194E2;"></div>MLflow</div>
+        <div class="stack-pill"><div class="sdot" style="background:#1E8CBE;"></div>Apache Airflow</div>
+        <div class="stack-pill"><div class="sdot" style="background:#945DD6;"></div>DVC</div>
+        <div class="stack-pill"><div class="sdot" style="background:#61DBFB;"></div>React 18</div>
+        <div class="stack-pill"><div class="sdot" style="background:#F59E0B;"></div>Cytoscape.js</div>
+        <div class="stack-pill"><div class="sdot" style="background:#EF4444;"></div>SHAP</div>
+        <div class="stack-pill"><div class="sdot" style="background:#E6522C;"></div>Prometheus</div>
+        <div class="stack-pill"><div class="sdot" style="background:#F46800;"></div>Grafana</div>
+        <div class="stack-pill"><div class="sdot" style="background:#2496ED;"></div>Docker Compose</div>
+        <div class="stack-pill"><div class="sdot" style="background:#6C2FD9;"></div>LM Studio</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="f-brand">NECAMS</div>
+        <div class="f-sub">Neuro-Causal Multimodal System for Early Flare Prediction in Systemic Lupus Erythematosus. Research-grade clinical AI platform.</div>
+      </div>
+      <div>
+        <div class="f-col-hdr">Navigation</div>
+        <ul class="f-links">
+          <li><a href="#overview">Overview</a></li><li><a href="#arch">Architecture</a></li>
+          <li><a href="#model">Model</a></li><li><a href="#causal">Causal Reasoning</a></li>
+          <li><a href="#pipeline">Data Pipeline</a></li><li><a href="#api">REST API</a></li>
+          <li><a href="#start">Quick Start</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="f-col-hdr">Stack</div>
+        <ul class="f-links">
+          <li><a href="#">PyTorch · HuggingFace</a></li><li><a href="#">causal-learn · DoWhy</a></li>
+          <li><a href="#">FAISS · SentenceTransformers</a></li><li><a href="#">FastAPI · Pydantic v2</a></li>
+          <li><a href="#">MLflow · Airflow · DVC</a></li><li><a href="#">React · Cytoscape.js</a></li>
+          <li><a href="#">Prometheus · Grafana</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="f-bottom">
+      <div class="f-copy">NECAMS v1.0.0 · MIT License</div>
+      <div class="f-warn">⚠ Research Tool — Validate on local cohorts before clinical deployment</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ── Reveal on scroll ── */
+const ro = new IntersectionObserver(e => e.forEach(x => { if (x.isIntersecting) x.target.classList.add('in'); }), { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
+
+/* ── Arch layer stagger ── */
+const ao = new IntersectionObserver(e => {
+  e.forEach(x => {
+    if (x.isIntersecting) document.querySelectorAll('.arch-layer').forEach((l,i) => setTimeout(() => l.classList.add('show'), i * 130));
+  });
+}, { threshold: 0.2 });
+const ap = document.querySelector('.arch-panel');
+if (ap) ao.observe(ap);
+
+/* ── Animated bar widths ── */
+const bo = new IntersectionObserver(e => {
+  e.forEach(x => {
+    if (x.isIntersecting) x.target.querySelectorAll('[data-width]').forEach(b => setTimeout(() => b.style.width = b.dataset.width + '%', 200));
+  });
+}, { threshold: 0.25 });
+document.querySelectorAll('.chain-card, .bar-wrap, #shap-rows, .bm-tbl-wrap').forEach(el => bo.observe(el));
+
+/* ── Biomarker table ── */
+const BMS = [
+  {name:'Anti-dsDNA',    range:'< 10 IU/mL',     val:'142 IU/mL',   w:94, sc:'#C62828', cls:'badge-r'},
+  {name:'Complement C3', range:'90–180 mg/dL',    val:'48 mg/dL',    w:27, sc:'#E65100', cls:'badge-a'},
+  {name:'Complement C4', range:'16–47 mg/dL',     val:'9 mg/dL',     w:19, sc:'#E65100', cls:'badge-a'},
+  {name:'CRP',           range:'< 10 mg/L',       val:'38 mg/L',     w:76, sc:'#C62828', cls:'badge-r'},
+  {name:'ESR',           range:'< 20 mm/hr',      val:'72 mm/hr',    w:72, sc:'#C62828', cls:'badge-r'},
+  {name:'Proteinuria',   range:'< 150 mg/24h',    val:'1420 mg/24h', w:92, sc:'#C62828', cls:'badge-r'},
+  {name:'Platelet Count',range:'150–400 ×10⁹/L',  val:'128 ×10⁹/L', w:32, sc:'#E65100', cls:'badge-a'},
+  {name:'Haemoglobin',   range:'12–16 g/dL',      val:'10.2 g/dL',   w:45, sc:'#E65100', cls:'badge-a'},
+];
+const tbody = document.getElementById('bm-tbody');
+if (tbody) BMS.forEach(b => {
+  tbody.innerHTML += `<tr>
+    <td><span class="bm-nm">${b.name}</span></td>
+    <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${b.range}</td>
+    <td><div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:0;background:${b.sc};" data-width="${b.w}"></div></div><span class="bm-val" style="color:${b.sc};">${b.val}</span></div></td>
+    <td></td>
+    <td><span class="badge ${b.cls}">${b.w > 60 ? '↑ HIGH' : b.w < 35 ? '↓ LOW' : '↓ LOW'}</span></td>
+  </tr>`;
+});
+
+/* ── SHAP rows ── */
+const SHAP = [
+  {label:'Anti-dsDNA',     val:+0.31, raw:'142 IU/mL'},
+  {label:'Proteinuria',    val:+0.22, raw:'1420 mg/24h'},
+  {label:'Complement C3',  val:-0.19, raw:'48 mg/dL'},
+  {label:'CRP',            val:+0.14, raw:'38 mg/L'},
+  {label:'ESR',            val:+0.09, raw:'72 mm/hr'},
+  {label:'Platelet Count', val:-0.07, raw:'128 ×10⁹/L'},
+  {label:'Complement C4',  val:-0.06, raw:'9 mg/dL'},
+];
+const shRow = document.getElementById('shap-rows');
+if (shRow) {
+  const mx = Math.max(...SHAP.map(d => Math.abs(d.val)));
+  SHAP.forEach(d => {
+    const pos = d.val >= 0;
+    const w = Math.abs(d.val)/mx * 44;
+    const c = pos ? '#C62828' : '#0097A7';
+    shRow.innerHTML += `<div class="shap-row">
+      <div class="shap-lbl">${d.label}</div>
+      <div class="shap-track">
+        <div class="shap-center-line"></div>
+        <div class="shap-fill" style="width:0;background:${c};opacity:.85;${pos?'left:50%':'right:50%'};" data-width="${w}"></div>
+      </div>
+      <div class="shap-v" style="color:${c};">${(d.val>0?'+':'')+d.val.toFixed(2)}</div>
+      <div class="shap-raw">${d.raw}</div>
+    </div>`;
+  });
+}
+
+/* ── Tabs ── */
+function tab(btn, id) {
+  btn.closest('.tabs-wrap').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.closest('.tabs-wrap').querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('p-'+id).classList.add('active');
+}
+
+/* ── Copy ── */
+function cp(btn) {
+  navigator.clipboard.writeText(btn.closest('.code-block').querySelector('pre').innerText).then(() => {
+    btn.textContent = 'Copied!'; btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 2000);
+  });
+}
+
+/* ── Active nav ── */
+const secs = document.querySelectorAll('section[id]');
+const nls  = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  secs.forEach(s => { if (window.scrollY >= s.offsetTop - 80) cur = s.id; });
+  nls.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#'+cur));
+}, {passive:true});
+
+/* ── Smooth scroll ── */
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) { e.preventDefault(); t.scrollIntoView({behavior:'smooth',block:'start'}); }
+  });
+});
+</script>
+</body>
+</html>
