@@ -1,0 +1,135 @@
+version: "3.9"
+
+services:
+  # ─── NECAMS API ───────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: necams-api
+    ports:
+      - "8000:8000"
+    environment:
+      - NECAMS_SECRET_KEY=${NECAMS_SECRET_KEY:-change-me}
+      - LM_STUDIO_URL=${LM_STUDIO_URL:-http://host.docker.internal:1234/v1}
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./data:/app/data
+      - ./models/checkpoints:/app/checkpoints
+    depends_on:
+      - redis
+    networks:
+      - necams-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ─── REACT FRONTEND ───────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: necams-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://api:8000
+    depends_on:
+      - api
+    networks:
+      - necams-net
+    restart: unless-stopped
+
+  # ─── MLFLOW TRACKING SERVER ───────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.10.0
+    container_name: necams-mlflow
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow server
+        --host 0.0.0.0
+        --port 5000
+        --backend-store-uri sqlite:///mlflow.db
+        --default-artifact-root /mlflow/artifacts
+    volumes:
+      - mlflow-data:/mlflow
+    networks:
+      - necams-net
+    restart: unless-stopped
+
+  # ─── AIRFLOW ──────────────────────────────────────────────────
+  airflow:
+    image: apache/airflow:2.8.1
+    container_name: necams-airflow
+    ports:
+      - "8080:8080"
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////airflow/airflow.db
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+    volumes:
+      - ./pipeline/dags:/opt/airflow/dags
+      - airflow-data:/airflow
+    command: >
+      bash -c "
+        airflow db init &&
+        airflow users create --username admin --password admin
+          --firstname Admin --lastname User
+          --role Admin --email admin@necams.local &&
+        airflow webserver & airflow scheduler
+      "
+    networks:
+      - necams-net
+    restart: unless-stopped
+
+  # ─── REDIS (caching) ──────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: necams-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - necams-net
+    restart: unless-stopped
+
+  # ─── PROMETHEUS ───────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.50.0
+    container_name: necams-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - necams-net
+    restart: unless-stopped
+
+  # ─── GRAFANA ──────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.3.0
+    container_name: necams-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=necams-admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - prometheus
+    networks:
+      - necams-net
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:
+  airflow-data:
+  grafana-data:
+
+networks:
+  necams-net:
+    driver: bridge

@@ -1,0 +1,54 @@
+stages:
+  raw_ingest:
+    cmd: python pipeline/ingest.py
+    deps:
+      - data/raw/
+    outs:
+      - data/staging/raw.parquet
+
+  validate:
+    cmd: python pipeline/validate.py
+    deps:
+      - data/staging/raw.parquet
+    outs:
+      - data/staging/validation_report.json
+
+  preprocess:
+    cmd: python pipeline/preprocess.py
+    deps:
+      - data/staging/raw.parquet
+    outs:
+      - data/staging/preprocessed.parquet
+
+  feature_engineering:
+    cmd: python pipeline/features.py
+    deps:
+      - data/staging/preprocessed.parquet
+    outs:
+      - data/processed/features.parquet
+
+  train_test_split:
+    cmd: python pipeline/split.py --seed 42 --test-size 0.2
+    deps:
+      - data/processed/features.parquet
+    outs:
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+
+  train:
+    cmd: >
+      python models/train.py
+        --train-data data/processed/train.parquet
+        --val-data   data/processed/val.parquet
+        --epochs     50
+        --batch-size 32
+        --lr         1e-4
+    deps:
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - models/multimodal.py
+    outs:
+      - models/checkpoints/best_model.pt
+    metrics:
+      - models/checkpoints/metrics.json:
+          cache: false
